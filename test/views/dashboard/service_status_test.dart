@@ -652,9 +652,17 @@ void main() {
       Finder inSheet(String text) =>
           find.descendant(of: sheet, matching: find.text(text));
 
+      expect(inSheet('203.0.113.7'), findsWidgets);
+      await tester.scrollUntilVisible(
+        inSheet('Claude'),
+        200,
+        scrollable: find
+            .descendant(of: sheet, matching: find.byType(Scrollable))
+            .first,
+      );
+      await tester.pumpAndSettle();
       expect(inSheet('198.51.100.9'), findsOneWidget);
       expect(inSheet('\u{1F1FA}\u{1F1F8}'), findsOneWidget);
-      expect(inSheet('203.0.113.7'), findsWidgets);
       expect(outboundIps, ['HK-01']);
     },
   );

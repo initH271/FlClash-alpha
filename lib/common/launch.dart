@@ -11,8 +11,7 @@ import 'system.dart';
 // removes it on uninstall: windows/packaging/exe/inno_setup.iss.
 const windowsAutoLaunchName = 'FlClash-alpha';
 
-String get _autostartId =>
-    Platform.isWindows ? windowsAutoLaunchName : appName;
+String get _autostartId => Platform.isWindows ? windowsAutoLaunchName : appName;
 
 abstract interface class AutostartEntry {
   Future<bool> isEnabled();

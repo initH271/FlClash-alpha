@@ -53,10 +53,7 @@ void main() {
     List<TrackerInfo> connections, {
     Locale locale = const Locale('en'),
   }) async {
-    whenConnections<({List<TrackerInfo> next, int tcp})>(
-      core,
-      () async => connections,
-    );
+    whenConnections<List<TrackerInfo>>(core, () async => connections);
     await tester.pumpWidget(
       TestApp(
         locale: locale,

@@ -195,7 +195,7 @@ void main() {
 
       await tester.tap(find.byTooltip('More'));
       await tester.pumpAndSettle();
-      expect(find.text('Export logs'), findsOneWidget);
+      expect(find.text('Export all logs'), findsOneWidget);
       expect(find.text('Filter'), findsNothing);
       await tester.tapAt(Offset.zero);
       await tester.pumpAndSettle();
