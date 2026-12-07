@@ -7,7 +7,7 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
-import 'package:fl_clash/ui/ui.dart';
+import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -91,7 +91,7 @@ class _AboutViewState extends ConsumerState<AboutView> {
     required String label,
   }) {
     return ListItem(
-      leading: _LinkBadge(glyph: glyph),
+      leading: _GlyphBadge(glyph: glyph),
       title: Text(title),
       subtitle: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
       trailing: const GlyphIcon(AppGlyphs.openExternal),
@@ -129,11 +129,12 @@ class _AboutViewState extends ConsumerState<AboutView> {
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
     final isLoading = ref.watch(loadingProvider(LoadingTag.checkUpdate));
+    final badgeRowHeight = _GlyphBadge.rowHeightOf(context);
     return Scaffold(
       isLoading: isLoading,
       title: appLocalizations.about,
       body: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 16).copyWith(
+        padding: context.listInsets.page().copyWith(
           top: context.contentTopPadding,
           bottom: 32 + context.bottomInset,
         ),
@@ -156,6 +157,22 @@ class _AboutViewState extends ConsumerState<AboutView> {
             },
           ),
           const SizedBox(height: 8),
+          generateSection(
+            title: appLocalizations.update,
+            items: [
+              ConfigToggleItem(
+                leading: const _GlyphBadge(glyph: AppGlyphs.autoCheckUpdate),
+                minHeight: badgeRowHeight,
+                title: (l) => l.autoCheckUpdate,
+                selector: appSettingProvider.select(
+                  (state) => state.autoCheckUpdate,
+                ),
+                onChanged: (ref, value) => ref
+                    .read(appSettingProvider.notifier)
+                    .update((state) => state.copyWith(autoCheckUpdate: value)),
+              ),
+            ],
+          ),
           generateSection(
             title: appLocalizations.more,
             items: [
@@ -216,7 +233,7 @@ class _AboutHero extends StatelessWidget {
     final colorScheme = context.colorScheme;
     final appLocalizations = context.appLocalizations;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+      padding: context.listInsets.page(top: infoSectionSpacing),
       child: Column(
         children: [
           _DeveloperModeDetector(
@@ -365,10 +382,15 @@ class _Pill extends StatelessWidget {
   }
 }
 
-class _LinkBadge extends StatelessWidget {
+class _GlyphBadge extends StatelessWidget {
   final Glyph glyph;
 
-  const _LinkBadge({required this.glyph});
+  const _GlyphBadge({required this.glyph});
+
+  /// A row with a subtitle stands this tall around the badge, so a row
+  /// without one takes the height too to keep the same margins.
+  static double rowHeightOf(BuildContext context) =>
+      MeasureScope.of(context).listTwoLineRowHeight(ListTextScope.of(context));
 
   @override
   Widget build(BuildContext context) {

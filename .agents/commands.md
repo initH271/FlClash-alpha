@@ -24,8 +24,8 @@ dart tool/package.dart android             # every ABI; --arch arm64 for one
 dart tool/package.dart linux --dry-run --arch arm64   # names and steps only, any platform
 ```
 
-Artifacts land in `dist/` as `FlClash-<line>-<version>-<os>-<arch>[-<form>].<ext>`, with `manifest.json` and
-`FlClash-<line>-<version>-SHA256SUMS`; see Packaging in `architecture.md`.
+Artifacts land in `dist/` as `FlClash-<version>-<os>-<arch>[-<form>].<ext>`, with `manifest.json` and
+`FlClash-<version>-SHA256SUMS`; see Packaging in `architecture.md`.
 
 The desktop Go core and the Rust helper build automatically: Flutter runs
 `plugins/setup/hook/build.dart` on every `flutter build` and `flutter test`,
@@ -197,9 +197,9 @@ isolate, so a test can see state a file before it left behind; the script runs e
 its own, lets that run decide, and names the files that only failed together. See the Shared Test Isolate section of
 `rules.md` before fixing one.
 
-`plugins/setup/setup_hooks/` is a pure Dart package and is tested with `dart test` from its own directory;
-`tool/check_plugins.sh` does not descend into it. It must stay out of `flutter test`, because a test run of `plugins/setup`
-would execute the build hook itself.
+`plugins/setup/setup_hooks/` is a pure Dart package, checked with `dart analyze` and `dart test` from its own
+directory, which is also what CI runs; `tool/check_plugins.sh` does not descend into it. It must stay out of
+`flutter test`, because a test run of `plugins/setup` would execute the build hook itself.
 
 `ci-ok` builds Android only. `.github/workflows/windows.yaml` compiles `plugins/*/windows` on PRs that touch native or
 build files, as an advisory check, and nothing compiles `plugins/*/{linux,macos}`. `tool/check_plugins.sh` only analyzes
@@ -247,14 +247,25 @@ python3 -m unittest discover -s .automation -p 'test_*.py'
 
 ## Native Component Verification
 
-The CI Go-wrapper checks can be reproduced without CGO. They cover the Android files too, except the cgo one in
-`timezone/`, which only the gomobile build compiles:
+The CI Go-wrapper checks can be reproduced without CGO (`make core-check core-test`). They cover the Android files
+too, except the cgo one in `timezone/`, which only the gomobile build compiles:
 
 ```bash
 cd core
-CGO_ENABLED=0 go test .
+gofmt -l ./*.go ./cmd ./mobile ./platform ./timezone ./tun   # prints nothing when formatted
+CGO_ENABLED=0 go test -count=1 .
 CGO_ENABLED=0 go vet . ./cmd/...
-GOOS=android GOARCH=arm64 CGO_ENABLED=0 go vet -tags=with_gvisor . ./mobile ./tun ./platform
+CGO_ENABLED=0 GOOS=linux go vet ./platform
+GOOS=android GOARCH=arm64 CGO_ENABLED=0 go vet "-tags=$(sed -n 's/^tags: *//p' ../build_config.yaml)" \
+  . ./mobile ./tun ./platform
+```
+
+`plugins/rust_api/rust` is checked the same way as the Helper below; `make rust-check` runs both crates' format
+checks and tests as CI does. Tests under `cfg(target_os = "linux")` compile and run only on Linux:
+
+```bash
+cargo fmt --manifest-path plugins/rust_api/rust/Cargo.toml -- --check
+cargo test --manifest-path plugins/rust_api/rust/Cargo.toml
 ```
 
 The Windows Helper's loopback/session protocol tests are host-independent by default. The `Windows helper test` job of
@@ -278,6 +289,21 @@ export JAVA_HOME="$(brew --prefix openjdk@17)/libexec/openjdk.jdk/Contents/Home"
 ./gradlew :app:compileDebugKotlin
 ```
 
+Run the JVM unit tests of `:common`, `:service` and `:app` as the CI `android` job does. No test loads the Core or
+the Flutter build, but `:core` compiles against the gomobile AAR, so Go and the NDK are needed and one ABI is built.
+`android/gradlew` and `android/local.properties` are ignored by git; CI copies the wrapper from Flutter's cache and
+writes the SDK paths, and a checkout without them needs the same:
+
+```bash
+cd android
+flutter_root="$(flutter --version --machine | jq -r .flutterRoot)"
+test -f gradlew || { cp -R "$flutter_root/bin/cache/artifacts/gradle_wrapper/." . && chmod +x gradlew; }
+test -f local.properties ||
+  printf 'flutter.sdk=%s\nsdk.dir=%s\n' "$flutter_root" "${ANDROID_HOME:?the Android SDK}" > local.properties
+./gradlew :common:testDebugUnitTest :service:testDebugUnitTest :app:testDebugUnitTest \
+  -Ptarget-platform=android-arm64 -x :app:compileFlutterBuildDebug -x :app:copyFlutterAssetsDebug
+```
+
 Always-on VPN entry, system VPN revoke, actual permission UI, and rapid device start/stop still require Android device or
 emulator validation; Kotlin compilation cannot prove those system callbacks.
 
@@ -298,7 +324,6 @@ dart run tool/changelog.dart release --version 0.8.96
 dart run tool/changelog.dart build --unreleased      # changelog.json only, includes untagged work
 dart run tool/changelog.dart markdown                # CHANGELOG.md from changelog.json after a hand edit
 dart run tool/changelog.dart render release --out release.md
-dart run tool/changelog.dart render telegram --out telegram.md
 ```
 
 Release through a pull request: change `.github/release.json` and `.github/release-notes.md`, and merging publishes. See

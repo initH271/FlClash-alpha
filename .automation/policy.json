@@ -1,8 +1,8 @@
 {
   "github": "initH271/FlClash-alpha",
   "upstream": "chen08209/FlClash",
-  "upstream_tag": "v0.9.4",
-  "upstream_sha": "89791d7c11978bf9b580ba71bffcb00506a17659",
+  "upstream_tag": "v0.9.5",
+  "upstream_sha": "deba70d80d2af509171f9c6465de9d14719f0399",
   "protected_paths": [
     ".github/",
     ".automation/"

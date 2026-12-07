@@ -8,8 +8,8 @@
 
 | 基线 | 值 |
 | --- | --- |
-| 上游版本 | `v0.9.4`（`89791d7c`），同 `.automation/policy.json` 的 `upstream_tag` |
-| 正文对应的 fork 提交 | 合并 `v0.9.4` 的提交 |
+| 上游版本 | `v0.9.5`（`deba70d8`），同 `.automation/policy.json` 的 `upstream_tag` |
+| 正文对应的 fork 提交 | 合并 `v0.9.5` 的提交 |
 | 重新列差异 | `git diff --stat <上游 tag> HEAD` |
 
 仓库文档索引见 [AGENTS.md](AGENTS.md)。相关文档：[AUTOMATION.md](AUTOMATION.md)、[RELEASE_CHANNELS.md](RELEASE_CHANNELS.md)、[ROLLING_LOG_HISTORY.md](ROLLING_LOG_HISTORY.md)、[SECURITY_AUTOMATION.md](SECURITY_AUTOMATION.md)。
@@ -82,7 +82,7 @@
 ### B4. 关于页
 
 - **文件**：上游文件 `lib/views/about.dart`；fork 文件 `assets/images/avatar/aharon.png`。版本读取见 D4。
-- **改了什么**：页面改成有状态组件；标题写死 FlClash-alpha；显示可读版本、上游版本、发布日期和内部构建号；项目链接改成 GitHub 和上游；加维护者；去掉 Telegram 链接。
+- **改了什么**：页面改成有状态组件；标题写死 FlClash-alpha；显示可读版本、上游版本、发布日期和内部构建号；保留自动检查更新开关，去掉上游的更新频道（`updateChannel`）选项；项目链接改成 GitHub 和上游；加维护者；去掉 Telegram 链接。
 - **为什么**：可读版本的需求见 `docs/versions/v1.5.0/requirements.md`。去掉 Telegram 链接的原因未记录（`de664d73`）。
 - **核对**：上游改关于页布局时，以上游新结构为准重打。兜底：`test/views/about_view_test.dart`、`test/views/release_version_view_test.dart`、`test/widgets/uncovered_views_test.dart`。
 
