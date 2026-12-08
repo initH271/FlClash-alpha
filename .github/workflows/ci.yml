@@ -164,6 +164,7 @@ jobs:
       - name: Test the build hook package
         working-directory: plugins/setup/setup_hooks
         run: |
+          unset RUSTUP_TOOLCHAIN
           dart pub get --enforce-lockfile
           dart test --reporter expanded
   android-unit-tests:
