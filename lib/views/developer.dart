@@ -1,14 +1,14 @@
 import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
-import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/common.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/state.dart';
+import 'package:fl_clash/views/dashboard/widgets/live_status.dart';
 import 'package:fl_clash/widgets/widgets.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class DeveloperView extends ConsumerWidget {
@@ -22,8 +22,8 @@ class DeveloperView extends ConsumerWidget {
         ListItem(
           title: Text(appLocalizations.messageTest),
           onTap: () {
-            for (final level in MessageLevel.values) {
-              context.showNotifier(
+            for (final level in BannerLevel.values) {
+              dialogs.showBanner(
                 '${level.name}: ${appLocalizations.messageTestTip}',
                 level: level,
               );
@@ -60,6 +60,10 @@ class DeveloperView extends ConsumerWidget {
             },
           ),
         ListItem(
+          title: Text(appLocalizations.liveStatusTest),
+          onTap: () => showLiveStatusPreview(context),
+        ),
+        ListItem(
           title: Text(appLocalizations.clearData),
           onTap: () async {
             final storeAction = ref.read(storeActionProvider.notifier);
@@ -93,7 +97,7 @@ class DeveloperView extends ConsumerWidget {
     return BaseScaffold(
       title: appLocalizations.developerMode,
       body: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 16).copyWith(
+        padding: context.listInsets.page().copyWith(
           top: context.sectionsTopPadding,
           bottom: 16 + context.bottomInset,
         ),

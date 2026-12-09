@@ -7,8 +7,8 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
-import 'package:fl_clash/ui/ui.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:fl_clash/widgets/widgets.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 @immutable
@@ -91,7 +91,7 @@ class _AboutViewState extends ConsumerState<AboutView> {
     required String label,
   }) {
     return ListItem(
-      leading: _LinkBadge(glyph: glyph),
+      leading: _GlyphBadge(glyph: glyph),
       title: Text(title),
       subtitle: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
       trailing: const GlyphIcon(AppGlyphs.openExternal),
@@ -104,7 +104,21 @@ class _AboutViewState extends ConsumerState<AboutView> {
   Widget _buildContributor(Contributor contributor, String subtitle) {
     final link = contributor.link;
     return ListItem(
-      leading: CircleAvatar(foregroundImage: AssetImage(contributor.avatar)),
+      leading: Container(
+        width: 40,
+        height: 40,
+        foregroundDecoration: BoxDecoration(
+          shape: BoxShape.circle,
+          image: DecorationImage(
+            image: AssetImage(contributor.avatar),
+            fit: BoxFit.cover,
+          ),
+        ),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: context.colorScheme.primaryContainer,
+        ),
+      ),
       title: Text(contributor.name),
       subtitle: Text(subtitle),
       onTap: link == null ? null : () => dialogs.openUrl(link),
@@ -115,11 +129,12 @@ class _AboutViewState extends ConsumerState<AboutView> {
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
     final isLoading = ref.watch(loadingProvider(LoadingTag.checkUpdate));
-    return CommonScaffold(
+    final badgeRowHeight = _GlyphBadge.rowHeightOf(context);
+    return Scaffold(
       isLoading: isLoading,
       title: appLocalizations.about,
       body: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 16).copyWith(
+        padding: context.listInsets.page().copyWith(
           top: context.contentTopPadding,
           bottom: 32 + context.bottomInset,
         ),
@@ -135,13 +150,29 @@ class _AboutViewState extends ConsumerState<AboutView> {
               ref
                   .read(appSettingProvider.notifier)
                   .update((state) => state.copyWith(developerMode: true));
-              context.showNotifier(
+              dialogs.showBanner(
                 appLocalizations.developerModeEnableTip,
-                level: MessageLevel.success,
+                level: BannerLevel.success,
               );
             },
           ),
           const SizedBox(height: 8),
+          generateSection(
+            title: appLocalizations.update,
+            items: [
+              ConfigToggleItem(
+                leading: const _GlyphBadge(glyph: AppGlyphs.autoCheckUpdate),
+                minHeight: badgeRowHeight,
+                title: (l) => l.autoCheckUpdate,
+                selector: appSettingProvider.select(
+                  (state) => state.autoCheckUpdate,
+                ),
+                onChanged: (ref, value) => ref
+                    .read(appSettingProvider.notifier)
+                    .update((state) => state.copyWith(autoCheckUpdate: value)),
+              ),
+            ],
+          ),
           generateSection(
             title: appLocalizations.more,
             items: [
@@ -150,12 +181,6 @@ class _AboutViewState extends ConsumerState<AboutView> {
                 title: '${appLocalizations.project} · GitHub',
                 url: 'https://github.com/$repository',
                 label: 'GitHub',
-              ),
-              _buildLinkItem(
-                glyph: AppGlyphs.code,
-                title: '${appLocalizations.project} · CNB',
-                url: 'https://cnb.cool/507space/FlClash-alpha',
-                label: 'CNB',
               ),
               _buildLinkItem(
                 glyph: AppGlyphs.code,
@@ -208,7 +233,7 @@ class _AboutHero extends StatelessWidget {
     final colorScheme = context.colorScheme;
     final appLocalizations = context.appLocalizations;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+      padding: context.listInsets.page(top: infoSectionSpacing),
       child: Column(
         children: [
           _DeveloperModeDetector(
@@ -280,15 +305,7 @@ class _AboutHero extends StatelessWidget {
               );
             },
           ),
-          ExpansionTile(
-            title: Text(appLocalizations.versionDetails),
-            children: [
-              ListTile(
-                title: Text(appLocalizations.buildNumber),
-                subtitle: Text(globalState.packageInfo.buildNumber),
-              ),
-            ],
-          ),
+          const _VersionDetails(),
           const SizedBox(height: 20),
           TonalButton(
             size: TonalButtonSize.bar,
@@ -298,6 +315,41 @@ class _AboutHero extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _VersionDetails extends StatefulWidget {
+  const _VersionDetails();
+
+  @override
+  State<_VersionDetails> createState() => _VersionDetailsState();
+}
+
+class _VersionDetailsState extends State<_VersionDetails> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final appLocalizations = context.appLocalizations;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        TextButton.icon(
+          onPressed: () => setState(() => _expanded = !_expanded),
+          icon: GlyphIcon(
+            _expanded ? AppGlyphs.chevronUp : AppGlyphs.chevronDown,
+          ),
+          label: Text(appLocalizations.versionDetails),
+        ),
+        if (_expanded) ...[
+          Text(
+            appLocalizations.buildNumber,
+            style: AppTextStyle.caption1.of(context),
+          ),
+          Text(globalState.packageInfo.buildNumber),
+        ],
+      ],
     );
   }
 }
@@ -330,10 +382,15 @@ class _Pill extends StatelessWidget {
   }
 }
 
-class _LinkBadge extends StatelessWidget {
+class _GlyphBadge extends StatelessWidget {
   final Glyph glyph;
 
-  const _LinkBadge({required this.glyph});
+  const _GlyphBadge({required this.glyph});
+
+  /// A row with a subtitle stands this tall around the badge, so a row
+  /// without one takes the height too to keep the same margins.
+  static double rowHeightOf(BuildContext context) =>
+      MeasureScope.of(context).listTwoLineRowHeight(ListTextScope.of(context));
 
   @override
   Widget build(BuildContext context) {

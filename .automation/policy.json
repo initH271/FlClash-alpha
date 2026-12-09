@@ -1,13 +1,10 @@
 {
   "github": "initH271/FlClash-alpha",
-  "cnb": "507space/FlClash-alpha",
   "upstream": "chen08209/FlClash",
-  "upstream_tag": "v0.9.2",
-  "upstream_sha": "7fd417fb9a9a277c6a9339a8ac87f907df7c25f7",
+  "upstream_tag": "v0.9.5",
+  "upstream_sha": "deba70d80d2af509171f9c6465de9d14719f0399",
   "protected_paths": [
     ".github/",
-    ".cnb/",
-    ".cnb.yml",
     ".automation/"
   ]
 }
